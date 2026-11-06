@@ -51,6 +51,7 @@
 | `qrcode`     | `qr`   | QR code generate and parse        |
 | `parser`     | -      | Parse DS_Store, /proc/net files   |
 | `wechat`     | `vx`   | Decrypt WeChat database files     |
+| `xapple`     | -      | Export files from iOS backups     |
 | `completion` | `comp` | Generate shell completion scripts |
 
 ---
@@ -81,6 +82,90 @@ brew install enyo
 ---
 
 ## 🚀 Quick Start
+
+### iOS Backup Export
+
+```bash
+# Find local iOS backups in the system's standard directories
+enyo xapple backups
+
+# Inspect a backup using its UUID prefix (info is the default)
+enyo xapple 00008110 info
+enyo xapple 00008110
+
+# Cache the complete backup and list matching files
+enyo xapple 00008110 list --domain HomeDomain --path Library/SMS
+
+# UUID prefixes also work for export
+enyo xapple 00008110 -o ./ios-export
+
+# Export to ~/.cache/enyo/xapple/<full-uuid> instead
+enyo xapple 00008110 export
+
+# Export an unencrypted Finder/iTunes backup to a new directory
+enyo xapple /path/to/DEVICE_UDID -o ./ios-export
+
+# Encrypted backups prompt for a password without echo when credentials are omitted
+enyo xapple /path/to/DEVICE_UDID -o ./ios-export
+
+# Supply credentials through the environment (or --password) to skip the prompt
+XAPPLE_PASSWORD='backup-password' enyo xapple /path/to/DEVICE_UDID -o ./ios-export
+
+# Export a specific file or directory from one domain
+enyo xapple /path/to/DEVICE_UDID -o ./messages \
+  --domain HomeDomain --path Library/SMS
+
+# Use a pre-derived hexadecimal key instead of a password
+XAPPLE_KEY='hex-key' enyo xapple /path/to/DEVICE_UDID -o ./ios-export
+```
+
+Both `list` and `export` populate decrypted files at
+`~/.cache/enyo/xapple/<full-uuid>`, creating directories automatically.
+Use `--app` to decrypt/export only `AppDomain*` (including groups and plugins),
+or `--sys` for all other domains. These flags are mutually exclusive; omitting
+both selects all domains. For example:
+
+```bash
+enyo xapple 00008110 export --app
+enyo xapple 00008110 list --sys
+```
+
+The cache includes a plaintext `Manifest.db` and an unencrypted `Manifest.plist`.
+Lists are queried from `Manifest.db`; no separate `.list` file is used.
+Cached files use `<first-two-fileID-characters>/<fileID>` to avoid case collisions.
+Directories and symlinks are not exported as entries. `--domain` and `--path`
+filter displayed rows and custom exports; `--app` / `--sys` also limit decryption.
+`export -o` copies selected files to a new directory in `domain/relativePath`
+layout. Its parent must exist. Without `-o`, export returns the cache directory.
+
+Existing atomically published cached files are reused without authentication.
+Manifest sizes can differ from snapshot sizes; decrypted data is retained in full.
+Missing files in the selected scope are decrypted atomically,
+retaining completed files for retries. App and system exports accumulate in the
+same cache. Failed custom exports may leave files already written to their output
+directory. Source backups are read without modification.
+
+Successfully verified passwords (from the prompt, `--password`, or
+`XAPPLE_PASSWORD`) are saved as plaintext in
+`~/.config/enyo/xapple/.<full-uuid>` (directory mode `0700`, file mode `0600` on
+Unix). Explicit credentials take precedence over the cache. Otherwise the cached
+password is used, and a stale password triggers a new prompt. Failed passwords
+and derived keys are never saved. Delete the password file to clear it.
+
+This command uses `crabapple` (GPL-3.0-or-later).
+
+`xapple backups` checks `~/Library/Application Support/MobileSync/Backup` on
+macOS. On Windows it checks `%USERPROFILE%\Apple\MobileSync\Backup` and
+`%APPDATA%\Apple Computer\MobileSync\Backup`. It lists device names, iOS versions,
+UDIDs, encryption status, and backup paths without asking for a password.
+Systems without a standard iOS backup directory report no backups found.
+UUID prefixes are matched without case sensitivity and must identify one backup;
+ambiguous matches report candidate paths. `info` reads metadata without a password.
+`list` shows file IDs, domains, relative paths, and sizes and supports the same
+domain/path filters and authentication options as export. Full backup paths can
+also be used with `info` and `list`.
+Delete the decrypted backup directory to force decryption again, for example
+after the original backup has changed. Legacy `.list` files are ignored.
 
 ### Base Encoding
 

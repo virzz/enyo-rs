@@ -24,6 +24,7 @@ use enyo_cmd_timestamp as timestamp;
 use enyo_cmd_transform as transform;
 use enyo_cmd_wallpaper as wallpaper;
 use enyo_cmd_wechat as wechat;
+use enyo_cmd_xapple as xapple;
 
 use enyo_core::{core::external, Action};
 
@@ -115,6 +116,9 @@ pub enum Command {
     /// Decrypt Wechat DB files
     #[clap(alias = "vx")]
     Wechat(wechat::Cmd),
+
+    /// Export files from iOS backups using crabapple
+    Xapple(xapple::Cmd),
 }
 
 impl Command {
@@ -141,6 +145,7 @@ impl Command {
             Command::Transform(c) => c.execute().await,
             Command::Wallpaper(c) => c.execute().await,
             Command::Wechat(c) => c.execute().await,
+            Command::Xapple(c) => c.execute().await,
             _ => Err(anyhow::anyhow!("Unknown command")),
         }
     }

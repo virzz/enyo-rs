@@ -1,5 +1,6 @@
 use std::io;
 
+use anyhow::Result;
 use clap::{crate_authors, ArgAction::SetTrue, CommandFactory, Parser};
 use clap_complete::{generate, Shell};
 use tracing::Level;
@@ -21,7 +22,7 @@ pub struct App {
 }
 
 impl App {
-    pub async fn run(&self) {
+    pub async fn run(&self) -> Result<()> {
         // 初始化日志系统
         let mut layer = fmt::layer().with_target(true);
         let filter = if self.debug {
@@ -50,13 +51,12 @@ impl App {
                     );
                 }
                 _ => {
-                    if let Err(e) = cmd.invoke().await {
-                        eprintln!("{e}");
-                    }
+                    cmd.invoke().await?;
                 }
             }
         } else {
-            let _ = App::command().print_help();
+            App::command().print_help()?;
         }
+        Ok(())
     }
 }

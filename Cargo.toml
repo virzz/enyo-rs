@@ -52,6 +52,7 @@ enyo-cmd-timestamp = { path = "crates/timestamp" }
 enyo-cmd-transform = { path = "crates/transform" }
 enyo-cmd-wallpaper = { path = "crates/wallpaper" }
 enyo-cmd-wechat = { path = "crates/wechat" }
+enyo-cmd-xapple = { path = "crates/xapple" }
 
 llmapi = { git = "https://github.com/virzz/llmapi-rs", tag = "v0.1.0" }
 
@@ -126,6 +127,9 @@ tower = "0.5"
 plist = "1.9.0"
 core-foundation = "0.10.1"
 core-foundation-sys = "0.8.7"
+# Match the workspace's rusqlite 0.39 / libsqlite3-sys 0.37 linkage.
+crabapple = "=0.4.6"
+rpassword = "7.4"
 
 [dependencies]
 enyo-core.workspace = true
@@ -149,6 +153,7 @@ enyo-cmd-timestamp.workspace = true
 enyo-cmd-transform.workspace = true
 enyo-cmd-wallpaper.workspace = true
 enyo-cmd-wechat.workspace = true
+enyo-cmd-xapple.workspace = true
 
 anyhow.workspace = true
 clap.workspace = true
@@ -159,3 +164,6 @@ tracing-subscriber.workspace = true
 
 [build-dependencies]
 toml.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
