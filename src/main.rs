@@ -10,9 +10,13 @@ async fn main() {
                 std::process::exit(1);
             }
         }
-        Err(e) => {
-            eprintln!("{e}");
-            std::process::exit(1);
+        Err(error) => {
+            // Clap returns display requests through the same branch as parse errors.
+            let code = i32::from(error.use_stderr());
+            if error.print().is_err() {
+                std::process::exit(1);
+            }
+            std::process::exit(code);
         }
     };
 }

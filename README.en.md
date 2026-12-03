@@ -279,16 +279,18 @@ enyo encrypt -c file.txt
 
 ### Timestamp
 
+Supplied datetimes are interpreted in UTC, and negative Unix seconds are accepted. An invalid input or format fails the entire batch without partial output.
+
 ```bash
 # Get current timestamp
 enyo ts
 
 # Parse timestamp to datetime
 enyo ts 1736441819
-# Output: 2025-01-09 18:30:19
+# Output: 2025-01-09 16:56:59
 
 # Parse datetime to timestamp
-enyo ts "2025-01-09 18:30:19"
+enyo ts "2025-01-09 16:56:59"
 # Output: 1736441819
 ```
 

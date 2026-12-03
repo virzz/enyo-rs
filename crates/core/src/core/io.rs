@@ -1,4 +1,4 @@
-use anyhow::Result;
+use anyhow::{Context, Result};
 use std::{
     fs,
     io::{self, Read, Write},
@@ -125,19 +125,21 @@ pub fn inputs(args: Option<Vec<String>>) -> Result<Vec<Input>> {
 pub fn output(data: &[u8], target: &OutputTarget, binary: bool) -> Result<()> {
     match target {
         OutputTarget::Stdout => {
+            let mut stdout = io::stdout().lock();
             if binary {
-                io::stdout().write_all(data)?;
+                stdout.write_all(data)?;
             } else {
-                println!("{}", String::from_utf8_lossy(data));
+                writeln!(stdout, "{}", String::from_utf8_lossy(data))?;
             }
         }
         OutputTarget::File(path) => {
-            anyhow::ensure!(
-                !path.exists(),
-                "Output file already exists: {}",
-                path.display()
-            );
-            fs::write(path, data)?;
+            let mut file = fs::OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .open(path)
+                .with_context(|| format!("Create output file: {}", path.display()))?;
+            file.write_all(data)
+                .with_context(|| format!("Write output file: {}", path.display()))?;
             debug!("Output to file: {}", path.display());
         }
     }
