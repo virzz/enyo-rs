@@ -48,6 +48,7 @@ enyo-cmd-qrcode = { path = "crates/qrcode" }
 enyo-cmd-terminal = { path = "crates/terminal" }
 enyo-cmd-timestamp = { path = "crates/timestamp" }
 enyo-cmd-transform = { path = "crates/transform" }
+enyo-cmd-uuid = { path = "crates/uuid" }
 enyo-cmd-wallpaper = { path = "crates/wallpaper" }
 enyo-cmd-xapple = { path = "crates/xapple" }
 
@@ -116,7 +117,7 @@ futures-util = "0.3"
 serde_yaml = "0.9.34"
 thiserror = "2"
 toml = "0.8"
-uuid = { version = "1", features = ["v4"] }
+uuid = { version = "1", features = ["v4", "v7"] }
 env_logger = "0.11.8"
 tempfile = "3.15"
 tower = "0.5"
@@ -145,6 +146,7 @@ enyo-cmd-qrcode.workspace = true
 enyo-cmd-terminal.workspace = true
 enyo-cmd-timestamp.workspace = true
 enyo-cmd-transform.workspace = true
+enyo-cmd-uuid.workspace = true
 enyo-cmd-wallpaper.workspace = true
 enyo-cmd-xapple.workspace = true
 

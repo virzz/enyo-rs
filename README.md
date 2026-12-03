@@ -52,6 +52,7 @@
 | ------------ | ------ | ----------------------------- |
 | `timestamp`  | `ts`   | 解析与转换时间戳              |
 | `qrcode`     | `qr`   | 二维码生成与解析              |
+| `uuid`       | `uid`  | 生成 UUID v4 / v7             |
 | `parser`     | -      | 解析 DS_Store、/proc/net 文件 |
 | `xapple`     | -      | 从 iOS 备份中导出文件         |
 | `completion` | `comp` | 生成 shell 补全脚本           |

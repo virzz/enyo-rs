@@ -1,0 +1,18 @@
+[package]
+name = "enyo-cmd-uuid"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+enyo-core.workspace = true
+anyhow.workspace = true
+clap.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+tokio.workspace = true
