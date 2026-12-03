@@ -1,11 +1,11 @@
 //! @alias: ts
 //! @about: Print or parse timestamps
 
-use anyhow::Result;
-use clap::Parser;
-use tracing::warn;
+use std::fmt;
 
-use chrono::prelude::*;
+use anyhow::{anyhow, bail, Context, Result};
+use chrono::{DateTime, Local, NaiveDate, NaiveDateTime};
+use clap::Parser;
 
 use enyo_core::Action;
 
@@ -15,41 +15,46 @@ pub struct Cmd {
     #[arg(short = 'f', help = "Print format")]
     format: Option<String>,
 
-    #[arg(help = "Any timestamp or datetime")]
+    #[arg(allow_negative_numbers = true, help = "Any timestamp or datetime")]
     time: Option<Vec<String>>,
 }
 
-static DEFAULT_FORMAT: &str = "%Y-%m-%d %H:%M:%S";
-static LAYOUTS: [&str; 4] = ["%s", DEFAULT_FORMAT, "%Y-%m-%dT%H:%M:%S", "%Y-%m-%d"];
+const DEFAULT_FORMAT: &str = "%Y-%m-%d %H:%M:%S";
 
-fn _execute(t: String, fmt: Option<String>) -> Result<String, ()> {
-    for l in LAYOUTS {
-        let dt: NaiveDateTime = match NaiveDateTime::parse_from_str(t.as_str(), l) {
-            Ok(dt) => dt,
-            Err(_) => match NaiveDate::parse_from_str(t.as_str(), l) {
-                Ok(dt) => dt.and_hms_opt(0, 0, 0).unwrap(),
-                Err(_) => {
-                    warn!("Invalid timestamp or datetime: {}", t);
-                    continue;
-                }
-            },
-        };
+fn render(value: impl fmt::Display, format: &str) -> Result<String> {
+    let mut output = String::new();
+    fmt::write(&mut output, format_args!("{value}"))
+        .with_context(|| format!("Invalid timestamp format: {format:?}"))?;
+    Ok(output)
+}
 
-        let r = match fmt.clone() {
-            Some(f) => format!("{}", dt.format(f.as_str())),
-            None => {
-                if l != "%s" {
-                    format!("{}", dt.and_utc().timestamp())
-                } else {
-                    format!("{}", dt.format(DEFAULT_FORMAT))
-                }
-            }
-        };
-        if !r.is_empty() {
-            return Ok(r.to_string());
+fn convert(input: &str, format: Option<&str>) -> Result<String> {
+    if let Ok(seconds) = input.parse::<i64>() {
+        let date = DateTime::from_timestamp(seconds, 0)
+            .with_context(|| format!("Timestamp out of range: {input:?}"))?;
+        let format = format.unwrap_or(DEFAULT_FORMAT);
+        return render(date.format(format), format);
+    }
+    for layout in [DEFAULT_FORMAT, "%Y-%m-%dT%H:%M:%S"] {
+        if let Ok(date) = NaiveDateTime::parse_from_str(input, layout) {
+            let date = date.and_utc();
+            return match format {
+                Some(format) => render(date.format(format), format),
+                None => Ok(date.timestamp().to_string()),
+            };
         }
     }
-    Err(())
+    if let Ok(date) = NaiveDate::parse_from_str(input, "%Y-%m-%d") {
+        let date = date
+            .and_hms_opt(0, 0, 0)
+            .ok_or_else(|| anyhow!("Invalid midnight"))?
+            .and_utc();
+        return match format {
+            Some(format) => render(date.format(format), format),
+            None => Ok(date.timestamp().to_string()),
+        };
+    }
+    bail!("Invalid timestamp or datetime: {input:?}")
 }
 
 impl Action for Cmd {
@@ -60,26 +65,22 @@ impl Action for Cmd {
 
 impl Cmd {
     fn execute_sync(&self) -> Result<()> {
-        match self.time.clone() {
+        let format = self.format.as_deref();
+        let text = match &self.time {
             None => {
-                if let Some(f) = &self.format {
-                    println!("{}", Local::now().format(f.as_str()))
-                } else {
-                    println!("{}", Local::now().timestamp())
+                let now = Local::now();
+                match format {
+                    Some(format) => render(now.format(format), format)?,
+                    None => now.timestamp().to_string(),
                 }
             }
-            Some(ts) => {
-                let mut result: Vec<String> = vec![];
-                for t in ts {
-                    match _execute(t, self.format.clone()) {
-                        Ok(r) => result.push(r),
-                        Err(_) => continue,
-                    }
-                }
-                println!("{}", result.join("\n"));
-            }
-        }
-        Ok(())
+            Some(inputs) => inputs
+                .iter()
+                .map(|input| convert(input, format))
+                .collect::<Result<Vec<_>>>()?
+                .join("\n"),
+        };
+        enyo_core::core::print(text.as_bytes(), false)
     }
 }
 
@@ -87,52 +88,22 @@ impl Cmd {
 mod tests {
     use super::*;
 
-    #[tokio::test]
-    async fn test_execute_none() {
-        let _ = Cmd {
-            format: None,
-            time: None,
+    #[test]
+    fn converts_supported_formats_to_utc() {
+        assert_eq!(convert("-1", None).unwrap(), "1969-12-31 23:59:59");
+        for date in ["1970-01-01", "1970-01-01 00:00:00", "1970-01-01T00:00:00"] {
+            assert_eq!(convert(date, None).unwrap(), "0");
         }
-        .execute()
-        .await;
-    }
-
-    #[tokio::test]
-    async fn test_execute_multi() {
-        let args = Cmd {
-            format: None,
-            time: Some(vec![
-                "1736441819".to_string(),
-                "2025-02-07 18:30:00".to_string(),
-                "2025-03-07T18:30:00".to_string(),
-                "2025-04-07".to_string(),
-            ]),
-        };
-        let _ = args.execute().await;
+        assert_eq!(
+            convert("0", Some("%Y-%m-%d %:z")).unwrap(),
+            "1970-01-01 +00:00"
+        );
     }
 
     #[test]
-    fn test_execute_ts() {
-        assert!(_execute("1736441819".to_string(), None).is_ok());
-    }
-
-    #[test]
-    fn test_execute_ts_format() {
-        assert!(_execute("1736441819".to_string(), Some("%Y-%m-%d".to_string())).is_ok());
-    }
-
-    #[test]
-    fn test_execute_datetime() {
-        assert!(_execute("2025-02-07 18:30:00".to_string(), None).is_ok());
-    }
-
-    #[test]
-    fn test_execute_datetime_t() {
-        assert!(_execute("2025-03-07T18:30:00".to_string(), None).is_ok());
-    }
-
-    #[test]
-    fn test_execute_date() {
-        assert!(_execute("2025-03-07".to_string(), None).is_ok());
+    fn invalid_input_and_format_return_errors() {
+        assert!(convert("not a date", None).is_err());
+        assert!(convert("9223372036854775807", None).is_err());
+        assert!(convert("0", Some("%Q")).is_err());
     }
 }
