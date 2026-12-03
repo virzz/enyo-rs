@@ -112,6 +112,15 @@ fn command(backup: &Path, output: &Path) -> Cmd {
     .unwrap()
 }
 
+fn open_backup_via_cmd(
+    cmd: &Cmd,
+    storage: &storage::Storage,
+    prompt: impl FnOnce() -> io::Result<String>,
+) -> anyhow::Result<Backup> {
+    let manifest_db = storage.export_path("test").unwrap().join("Manifest.db");
+    cmd.open_backup_with_storage(prompt, storage, &manifest_db)
+}
+
 #[test]
 fn backups_subcommand_does_not_require_export_arguments() {
     let cmd = Cmd::try_parse_from(["xapple", "backups"]).unwrap();
@@ -147,7 +156,7 @@ fn export_defaults_to_uuid_cache_directory_and_accepts_output_override() {
 }
 
 #[test]
-fn exports_backup_into_default_cache_without_overwriting_existing_export() {
+fn exports_backup_into_default_cache_and_reuses_cached_files() {
     let fixture = backup_fixture();
     let home = tempfile::tempdir().unwrap();
     let storage = storage::Storage::from_home(home.path());
@@ -157,20 +166,33 @@ fn exports_backup_into_default_cache_without_overwriting_existing_export() {
         "export".as_ref(),
     ])
     .unwrap();
-    let (count, output) = cmd.export(&storage).unwrap();
-    assert_eq!(count, 3);
-    assert_eq!(output, home.path().join(".cache/enyo/xapple/test"));
+    let report = cmd.export(&storage).unwrap();
+    assert_eq!((report.files, report.skipped), (3, 0));
+    assert_eq!(report.output, home.path().join(".cache/enyo/xapple/test"));
+    let output = report.output;
     assert_eq!(
         fs::read(output.join("00").join(format!("{:040x}", 0))).unwrap(),
         b"notes"
     );
-    assert_eq!(cmd.export(&storage).unwrap(), (3, output.clone()));
+    let report = cmd.export(&storage).unwrap();
+    assert_eq!((report.files, report.skipped), (3, 3));
     assert!(output.join("Manifest.db").is_file());
+    assert!(output.join(SOURCE_STAMP).is_file());
     assert!(!Backup::open(&output, &Authentication::None)
         .unwrap()
         .is_encrypted());
     assert!(!home.path().join(".config/enyo/xapple/.test.list").exists());
     assert!(storage.read_password("test").unwrap().is_none());
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        for dir in [home.path().join(".cache/enyo/xapple"), output.clone()] {
+            assert_eq!(
+                fs::metadata(dir).unwrap().permissions().mode() & 0o777,
+                0o700
+            );
+        }
+    }
 }
 
 #[test]
@@ -235,6 +257,13 @@ fn resolves_uuid_prefix_and_rejects_missing_or_ambiguous_matches() {
         .contains("No backup"));
     let path = root.path().join("device-b");
     assert_eq!(resolve_backup(&path, &[]).unwrap(), path);
+
+    // A copied or renamed backup directory stays reachable by its own name even
+    // when the manifest reports a different device UUID.
+    let fixture = backup_fixture();
+    let renamed = root.path().join("ccdd-003");
+    fs::rename(fixture.path(), &renamed).unwrap();
+    assert_eq!(resolve_backup(Path::new("ccdd"), &roots).unwrap(), renamed);
 }
 
 #[test]
@@ -251,6 +280,15 @@ fn file_list_reads_cached_manifest_database_without_reopening_source() {
     assert_eq!(files.len(), 1);
     assert_eq!(files[0].relative_path, "Library/notes.txt");
     let cached_files = home.path().join(".cache/enyo/xapple/test");
+    assert!(!home.path().join(".config/enyo/xapple/.test.list").exists());
+    assert!(cached_files.join("Manifest.db").is_file());
+    assert!(cached_files.join("Manifest.plist").is_file());
+    // Listing reads the manifest only: payload files are decrypted by export.
+    assert!(!cached_files.join("00").exists());
+    cmd.domain = None;
+    cmd.path = None;
+    cmd.output = None;
+    assert_eq!(cmd.export(&storage).unwrap().files, 3);
     assert_eq!(
         fs::read(cached_files.join("00").join(format!("{:040x}", 1))).unwrap(),
         b"photo"
@@ -259,15 +297,10 @@ fn file_list_reads_cached_manifest_database_without_reopening_source() {
         fs::read(cached_files.join("00").join(format!("{:040x}", 4))).unwrap(),
         b"other"
     );
-    assert!(!home.path().join(".config/enyo/xapple/.test.list").exists());
-    assert!(cached_files.join("Manifest.db").is_file());
-    assert!(cached_files.join("Manifest.plist").is_file());
     fs::remove_file(fixture.path().join("Manifest.db")).unwrap();
     fs::remove_dir_all(fixture.path().join("00")).unwrap();
-    // Supplying a password for this unencrypted backup would fail if it were reopened.
-    cmd.password = Some("must-not-be-used".into());
-    cmd.domain = None;
-    cmd.path = None;
+    // Reopening the source would now fail: only the cache can serve these entries.
+    cmd.password = Some("unused".into());
     assert_eq!(
         cmd.file_list(&storage, || panic!("Cache hits must not prompt"))
             .unwrap()
@@ -303,7 +336,9 @@ fn caches_case_colliding_logical_paths_as_distinct_file_ids() {
     fs::write(fixture.path().join("00").join(&file_id), b"UPPER").unwrap();
     let home = tempfile::tempdir().unwrap();
     let storage = storage::Storage::from_home(home.path());
-    let cmd = command(fixture.path(), &home.path().join("unused"));
+    let mut cmd = command(fixture.path(), &home.path().join("unused"));
+    cmd.output = None;
+    assert_eq!(cmd.export(&storage).unwrap().files, 4);
     let files = cmd
         .file_list(&storage, || panic!("Unencrypted backup must not prompt"))
         .unwrap();
@@ -342,7 +377,7 @@ fn app_and_system_scopes_limit_materialization_and_accumulate_in_one_cache() {
     let output = home.path().join("app-export");
     let mut cmd = command(fixture.path(), &output);
     cmd.app = true;
-    assert_eq!(cmd.export(&storage).unwrap().0, 3);
+    assert_eq!(cmd.export(&storage).unwrap().files, 3);
     assert!(output
         .join("AppDomain-com.example.app/Library/notes.txt")
         .is_file());
@@ -360,7 +395,7 @@ fn app_and_system_scopes_limit_materialization_and_accumulate_in_one_cache() {
     cmd.output = None;
     cmd.app = false;
     cmd.sys = true;
-    assert_eq!(cmd.export(&storage).unwrap().0, 4);
+    assert_eq!(cmd.export(&storage).unwrap().files, 4);
     assert!(cache.join("00").join(format!("{:040x}", 5)).is_file());
     assert!(cache.join("00").join(format!("{:040x}", 8)).is_file());
     assert!(cmd
@@ -370,7 +405,7 @@ fn app_and_system_scopes_limit_materialization_and_accumulate_in_one_cache() {
         .all(|file| !file.domain.starts_with("AppDomain")));
     cmd.sys = false;
     cmd.password = Some("must-not-be-used".into());
-    assert_eq!(cmd.export(&storage).unwrap().0, 7);
+    assert_eq!(cmd.export(&storage).unwrap().files, 7);
     assert!(Cmd::try_parse_from(["xapple", "uuid", "list", "--app", "--sys"]).is_err());
 }
 
@@ -393,11 +428,10 @@ fn interrupted_materialization_keeps_manifest_and_resumes_missing_files() {
     let fixture = backup_fixture();
     let home = tempfile::tempdir().unwrap();
     let storage = storage::Storage::from_home(home.path());
-    let cmd = command(fixture.path(), &home.path().join("unused"));
+    let mut cmd = command(fixture.path(), &home.path().join("unused"));
+    cmd.output = None;
     fs::remove_file(fixture.path().join("00").join(format!("{:040x}", 1))).unwrap();
-    assert!(cmd
-        .file_list(&storage, || panic!("Unencrypted backup must not prompt"))
-        .is_err());
+    assert!(cmd.export(&storage).is_err());
     assert!(!home.path().join(".config/enyo/xapple/.test.list").exists());
     let cache = storage.export_path("test").unwrap();
     assert!(cache.join("Manifest.db").is_file());
@@ -409,8 +443,9 @@ fn interrupted_materialization_keeps_manifest_and_resumes_missing_files() {
         b"photo",
     )
     .unwrap();
+    assert_eq!(cmd.export(&storage).unwrap().files, 3);
     assert_eq!(
-        cmd.file_list(&storage, || panic!("Unencrypted backup must not prompt"))
+        cmd.file_list(&storage, || panic!("Cached backup must not prompt"))
             .unwrap()
             .len(),
         3
@@ -491,7 +526,7 @@ fn exports_files_with_domain_layout_and_skips_directories_and_symlinks() {
         command(backup.path(), &output)
             .export(&storage::Storage::from_home(target.path()))
             .unwrap()
-            .0,
+            .files,
         3
     );
     assert_eq!(
@@ -510,29 +545,39 @@ fn filters_domain_and_path_by_components() {
     let backup = backup_fixture();
     let target = tempfile::tempdir().unwrap();
     let output = target.path().join("export");
+    let storage = storage::Storage::from_home(target.path());
     let mut cmd = command(backup.path(), &output);
     cmd.domain = Some("HomeDomain".into());
     cmd.path = Some("Library".into());
-    assert_eq!(
-        cmd.export(&storage::Storage::from_home(target.path()))
-            .unwrap()
-            .0,
-        1
-    );
+    assert_eq!(cmd.export(&storage).unwrap().files, 1);
+    // The filters also limit what is decrypted into the cache.
+    let cache = storage.export_path("test").unwrap();
+    assert!(cache.join("00").join(format!("{:040x}", 0)).is_file());
+    assert!(!cache.join("00").join(format!("{:040x}", 1)).exists());
     assert!(output.join("HomeDomain/Library/notes.txt").exists());
     assert!(!output.join("MediaDomain").exists());
     assert!(!output.join("HomeDomain/LibraryExtra").exists());
 }
 
 #[test]
-fn rejects_existing_output_without_overwriting_files() {
+fn resumes_exports_into_an_existing_output_directory() {
     let backup = backup_fixture();
     let output = tempfile::tempdir().unwrap();
     fs::write(output.path().join("keep.txt"), b"keep").unwrap();
-    assert!(command(backup.path(), output.path())
-        .export(&storage::Storage::from_home(output.path()))
-        .is_err());
+    let storage = storage::Storage::from_home(output.path());
+    let cmd = command(backup.path(), output.path());
+    let report = cmd.export(&storage).unwrap();
+    assert_eq!((report.files, report.skipped), (3, 0));
     assert_eq!(fs::read(output.path().join("keep.txt")).unwrap(), b"keep");
+    // Simulate an interrupted copy: one file survives, another is missing.
+    let notes = output.path().join("HomeDomain/Library/notes.txt");
+    fs::write(&notes, b"stale").unwrap();
+    let photo = output.path().join("MediaDomain/Library/photo.jpg");
+    fs::remove_file(&photo).unwrap();
+    let report = cmd.export(&storage).unwrap();
+    assert_eq!((report.files, report.skipped), (3, 2));
+    assert_eq!(fs::read(&notes).unwrap(), b"stale");
+    assert_eq!(fs::read(&photo).unwrap(), b"photo");
 }
 
 #[test]
@@ -577,14 +622,23 @@ fn reports_no_matches_without_creating_output() {
 fn unencrypted_backup_does_not_prompt_for_password() {
     let backup = backup_fixture();
     let target = tempfile::tempdir().unwrap();
-    let cmd = command(backup.path(), &target.path().join("export"));
-    let opened = cmd
-        .open_backup_with_storage(
-            || panic!("Unencrypted backups must not prompt"),
-            &storage::Storage::from_home(target.path()),
-        )
+    let storage = storage::Storage::from_home(target.path());
+    // Credentials are ignored: a globally set XAPPLE_PASSWORD must not break
+    // backups that are not encrypted in the first place.
+    for (password, key) in [
+        (None, None),
+        (Some("unused".into()), None),
+        (None, Some("00".into())),
+    ] {
+        let mut cmd = command(backup.path(), &target.path().join("export"));
+        cmd.password = password;
+        cmd.key = key;
+        let opened = open_backup_via_cmd(&cmd, &storage, || {
+            panic!("Unencrypted backups must not prompt")
+        })
         .unwrap();
-    assert!(!opened.is_encrypted());
+        assert!(!opened.is_encrypted());
+    }
 }
 
 #[test]
@@ -688,11 +742,12 @@ fn exports_encrypted_backup_with_password_or_derived_key() {
         } else {
             cmd.password = Some("secret".into());
         }
-        let opened = cmd
-            .open_backup_with_storage(|| panic!("Explicit credentials must not prompt"), &storage)
-            .unwrap();
+        let opened = open_backup_via_cmd(&cmd, &storage, || {
+            panic!("Explicit credentials must not prompt")
+        })
+        .unwrap();
         drop(opened);
-        assert_eq!(cmd.export(&storage).unwrap().0, 3);
+        assert_eq!(cmd.export(&storage).unwrap().files, 3);
         assert_eq!(
             fs::read(output.join("MediaDomain/Library/photo.jpg")).unwrap(),
             b"photo snapshot grew"
@@ -710,12 +765,10 @@ fn exports_encrypted_backup_with_password_or_derived_key() {
     let output = target.path().join("incorrect-password");
     let mut cmd = command(backup.path(), &output);
     cmd.password = Some("wrong".into());
-    assert!(cmd
-        .open_backup_with_storage(
-            || panic!("Wrong passwords must not trigger a prompt"),
-            &storage
-        )
-        .is_err());
+    assert!(open_backup_via_cmd(&cmd, &storage, || {
+        panic!("Wrong passwords must not trigger a prompt")
+    })
+    .is_err());
     assert!(!output.exists());
     assert_eq!(
         storage.read_password("test").unwrap().as_deref(),
@@ -724,13 +777,13 @@ fn exports_encrypted_backup_with_password_or_derived_key() {
 
     cmd.password = None;
     drop(
-        cmd.open_backup_with_storage(|| panic!("Cached passwords must skip the prompt"), &storage)
-            .unwrap(),
+        open_backup_via_cmd(&cmd, &storage, || {
+            panic!("Cached passwords must skip the prompt")
+        })
+        .unwrap(),
     );
     storage.save_password("test", "expired").unwrap();
-    let opened = cmd
-        .open_backup_with_storage(|| Ok("secret".into()), &storage)
-        .unwrap();
+    let opened = open_backup_via_cmd(&cmd, &storage, || Ok("secret".into())).unwrap();
     assert_eq!(
         storage.read_password("test").unwrap().as_deref(),
         Some("secret")
@@ -755,7 +808,7 @@ fn exports_encrypted_backup_with_password_or_derived_key() {
     cmd.password = Some("must-not-be-used".into());
     let cached_export = target.path().join("cached-export");
     cmd.output = Some(cached_export.clone());
-    assert_eq!(cmd.export(&storage).unwrap().0, 3);
+    assert_eq!(cmd.export(&storage).unwrap().files, 3);
     assert_eq!(
         fs::read(cached_export.join("HomeDomain/Library/notes.txt")).unwrap(),
         b"notes"
@@ -769,15 +822,91 @@ fn exports_encrypted_backup_with_password_or_derived_key() {
     cmd.password = None;
 
     storage.save_password("test", "expired").unwrap();
-    assert!(cmd
-        .open_backup_with_storage(|| Ok("wrong".into()), &storage)
-        .is_err());
+    assert!(open_backup_via_cmd(&cmd, &storage, || Ok("wrong".into())).is_err());
     assert_eq!(
         storage.read_password("test").unwrap().as_deref(),
         Some("expired")
     );
-    let error = cmd
-        .open_backup_with_storage(|| Err(io::Error::other("prompt unavailable")), &storage)
-        .unwrap_err();
+    let error = open_backup_via_cmd(&cmd, &storage, || {
+        Err(io::Error::other("prompt unavailable"))
+    })
+    .unwrap_err();
     assert!(format!("{error:#}").contains("prompt unavailable"));
+}
+
+#[test]
+fn rejects_file_ids_that_cannot_be_cache_paths() {
+    let fixture = backup_fixture();
+    let db = Connection::open(fixture.path().join("Manifest.db")).unwrap();
+    db.execute(
+        "UPDATE Files SET fileID = '../escape' WHERE relativePath = 'Library/notes.txt'",
+        [],
+    )
+    .unwrap();
+    db.close().unwrap();
+    let home = tempfile::tempdir().unwrap();
+    let storage = storage::Storage::from_home(home.path());
+    let mut cmd = command(fixture.path(), &home.path().join("unused"));
+    cmd.output = None;
+    let error = cmd.export(&storage).unwrap_err();
+    assert!(
+        format!("{error:#}").contains("Invalid file ID"),
+        "{error:#}"
+    );
+    // The id must never be used as a path: no payload is written and nothing can
+    // escape the cache directory.
+    let cache = storage.export_path("test").unwrap();
+    assert!(!cache.join("00").exists());
+    assert!(!home.path().join("escape").exists());
+    assert!(!home.path().join(".cache/enyo/escape").exists());
+    assert!(!home.path().join(".cache/escape").exists());
+    // An unusable snapshot must not leave a cache that looks complete.
+    assert!(!cache.join("Manifest.plist").exists());
+    assert!(!cache.join(SOURCE_STAMP).exists());
+}
+
+#[test]
+fn invalidates_cache_when_the_backup_snapshot_changes() {
+    let fixture = backup_fixture();
+    let home = tempfile::tempdir().unwrap();
+    let storage = storage::Storage::from_home(home.path());
+    let mut cmd = command(fixture.path(), &home.path().join("unused"));
+    cmd.output = None;
+    let cache = storage.export_path("test").unwrap();
+    let notes = cache.join("00").join(format!("{:040x}", 0));
+    assert_eq!(cmd.export(&storage).unwrap().files, 3);
+    assert_eq!(fs::read(&notes).unwrap(), b"notes");
+
+    // A new backup of the same device rewrites the snapshot under the same UUID.
+    let source = fixture.path().join("00").join(format!("{:040x}", 0));
+    fs::write(&source, b"notes v2").unwrap();
+    let db_path = fixture.path().join("Manifest.db");
+    let db = Connection::open(&db_path).unwrap();
+    db.execute(
+        "UPDATE Files SET relativePath = 'Library/renamed.txt' WHERE relativePath = 'Library/notes.txt'",
+        [],
+    )
+    .unwrap();
+    db.close().unwrap();
+    let modified =
+        fs::metadata(&db_path).unwrap().modified().unwrap() + std::time::Duration::from_secs(60);
+    fs::File::options()
+        .write(true)
+        .open(&db_path)
+        .unwrap()
+        .set_modified(modified)
+        .unwrap();
+
+    let files = cmd
+        .file_list(&storage, || panic!("Unencrypted backup must not prompt"))
+        .unwrap();
+    assert!(files
+        .iter()
+        .any(|file| file.relative_path == "Library/renamed.txt"));
+    assert!(!files
+        .iter()
+        .any(|file| file.relative_path == "Library/notes.txt"));
+    assert_eq!(cmd.export(&storage).unwrap().files, 3);
+    // The stale payload of the previous snapshot must not be reused.
+    assert_eq!(fs::read(&notes).unwrap(), b"notes v2");
 }

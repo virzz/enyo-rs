@@ -90,7 +90,7 @@ enyo xapple backups
 enyo xapple 00008110 info
 enyo xapple 00008110
 
-# Cache the complete backup and list matching files
+# List matching files (reads only the decrypted manifest)
 enyo xapple 00008110 list --domain HomeDomain --path Library/SMS
 
 # UUID prefixes also work for export
@@ -116,38 +116,47 @@ enyo xapple /path/to/DEVICE_UDID -o ./messages \
 XAPPLE_KEY='hex-key' enyo xapple /path/to/DEVICE_UDID -o ./ios-export
 ```
 
-Both `list` and `export` populate decrypted files at
-`~/.cache/enyo/xapple/<full-uuid>`, creating directories automatically.
-Use `--app` to decrypt/export only `AppDomain*` (including groups and plugins),
-or `--sys` for all other domains. These flags are mutually exclusive; omitting
-both selects all domains. For example:
+`list` caches only the decrypted manifest; `export` also decrypts the selected
+payload files into `~/.cache/enyo/xapple/<full-uuid>`, creating directories
+automatically. Use `--app` to decrypt/export only `AppDomain*` (including groups
+and plugins), or `--sys` for all other domains. These flags are mutually
+exclusive; omitting both selects all domains. For example:
 
 ```bash
 enyo xapple 00008110 export --app
 enyo xapple 00008110 list --sys
 ```
 
-The cache includes a plaintext `Manifest.db` and an unencrypted `Manifest.plist`.
+The cache includes a plaintext `Manifest.db`, an unencrypted `Manifest.plist`,
+and a `.source` stamp. `Manifest.db` is decrypted straight into the cache, so no
+plaintext backup data is left behind in the system temp directory. The stamp
+records the size and modification time of the
+source `Manifest.plist` and `Manifest.db`, so a newer backup of the same device
+rebuilds the cache instead of reusing stale paths or file contents. Cached
+directories are restricted to the current user (`0700` on Unix).
 Lists are queried from `Manifest.db`; no separate `.list` file is used.
 Cached files use `<first-two-fileID-characters>/<fileID>` to avoid case collisions.
-Directories and symlinks are not exported as entries. `--domain` and `--path`
-filter displayed rows and custom exports; `--app` / `--sys` also limit decryption.
-`export -o` copies selected files to a new directory in `domain/relativePath`
-layout. Its parent must exist. Without `-o`, export returns the cache directory.
+Directories and symlinks are not exported as entries. `--domain`, `--path`,
+`--app`, and `--sys` limit both what is listed and what is decrypted.
+`export -o` copies selected files into the given directory in
+`domain/relativePath` layout, creating it and its parents when needed. Without
+`-o`, export returns the cache directory.
 
 Existing atomically published cached files are reused without authentication.
 Manifest sizes can differ from snapshot sizes; decrypted data is retained in full.
 Missing files in the selected scope are decrypted atomically,
 retaining completed files for retries. App and system exports accumulate in the
-same cache. Failed custom exports may leave files already written to their output
-directory. Source backups are read without modification.
+same cache. Files already present in an `export -o` directory are left untouched,
+so an interrupted copy can be resumed by running the same command again. Source
+backups are read without modification.
 
 Successfully verified passwords (from the prompt, `--password`, or
 `XAPPLE_PASSWORD`) are saved as plaintext in
 `~/.config/enyo/xapple/.<full-uuid>` (directory mode `0700`, file mode `0600` on
 Unix). Explicit credentials take precedence over the cache. Otherwise the cached
-password is used, and a stale password triggers a new prompt. Failed passwords
-and derived keys are never saved. Delete the password file to clear it.
+password is used, and a stale password triggers a new prompt. Credentials are
+ignored for unencrypted backups. Failed passwords and derived keys are never
+saved. Delete the password file to clear it.
 
 This command uses `crabapple` (GPL-3.0-or-later).
 

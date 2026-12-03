@@ -2056,6 +2056,7 @@ dependencies = [
  "crabapple",
  "dirs",
  "enyo-core",
+ "indicatif",
  "plist",
  "rpassword",
  "rusqlite",

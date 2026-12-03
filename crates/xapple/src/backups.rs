@@ -38,12 +38,21 @@ pub(super) fn resolve_backup(input: &Path, roots: &[PathBuf]) -> Result<PathBuf>
     let matches: Vec<_> = backups
         .iter()
         .filter(|backup| {
-            backup
-                .manifest
-                .lockdown
-                .unique_device_id
-                .to_ascii_lowercase()
-                .starts_with(&prefix)
+            // Backups are usually stored under their UDID, but a copied or renamed
+            // directory still has to be reachable by its own name.
+            let name = backup
+                .path
+                .file_name()
+                .and_then(|name| name.to_str())
+                .unwrap_or_default()
+                .to_ascii_lowercase();
+            name.starts_with(&prefix)
+                || backup
+                    .manifest
+                    .lockdown
+                    .unique_device_id
+                    .to_ascii_lowercase()
+                    .starts_with(&prefix)
         })
         .collect();
     match matches.as_slice() {
