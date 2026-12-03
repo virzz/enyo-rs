@@ -522,15 +522,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "chrono_utils"
-version = "0.1.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7f69ed74e2117892a1a4e05d31f6612178e8e827bfbd83bbf8ca8c1bcfbda710"
-dependencies = [
- "chrono",
-]
-
-[[package]]
 name = "cipher"
 version = "0.4.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -980,7 +971,6 @@ dependencies = [
  "enyo-cmd-basex",
  "enyo-cmd-basic",
  "enyo-cmd-encrypt",
- "enyo-cmd-fastcgi",
  "enyo-cmd-githack",
  "enyo-cmd-gopher",
  "enyo-cmd-hash",
@@ -989,12 +979,10 @@ dependencies = [
  "enyo-cmd-jwttool",
  "enyo-cmd-parser",
  "enyo-cmd-qrcode",
- "enyo-cmd-sitemap",
  "enyo-cmd-terminal",
  "enyo-cmd-timestamp",
  "enyo-cmd-transform",
  "enyo-cmd-wallpaper",
- "enyo-cmd-wechat",
  "enyo-cmd-xapple",
  "enyo-core",
  "llmapi",
@@ -1060,7 +1048,6 @@ dependencies = [
  "sha1",
  "sha2",
  "sha3",
- "sitemap",
  "tempfile",
  "thiserror",
  "tokio",
@@ -1130,7 +1117,6 @@ dependencies = [
  "sha1",
  "sha2",
  "sha3",
- "sitemap",
  "tempfile",
  "thiserror",
  "tokio",
@@ -1200,7 +1186,6 @@ dependencies = [
  "sha1",
  "sha2",
  "sha3",
- "sitemap",
  "tempfile",
  "thiserror",
  "tokio",
@@ -1270,77 +1255,6 @@ dependencies = [
  "sha1",
  "sha2",
  "sha3",
- "sitemap",
- "tempfile",
- "thiserror",
- "tokio",
- "tokio-stream",
- "toml",
- "tower",
- "tracing",
- "tracing-appender",
- "tracing-subscriber",
- "url",
- "urlencoding",
- "uuid",
-]
-
-[[package]]
-name = "enyo-cmd-fastcgi"
-version = "0.1.3"
-dependencies = [
- "aes",
- "anyhow",
- "async-stream",
- "axum",
- "base-x",
- "base32",
- "base62",
- "base64",
- "base91",
- "bcrypt",
- "bs58",
- "bytes",
- "cbc",
- "chrono",
- "clap",
- "colored_json",
- "comfy-table 7.2.2",
- "csv",
- "ctr",
- "dirs",
- "env_logger",
- "enyo-core",
- "futures",
- "futures-util",
- "hash",
- "hex",
- "hmac",
- "ico",
- "image",
- "indicatif",
- "kamadak-exif",
- "lazy_static",
- "libsqlite3-sys",
- "md-5",
- "md4",
- "num-bigint",
- "pbkdf2",
- "qrcode",
- "rand 0.10.1",
- "rayon",
- "regex",
- "reqwest",
- "ripemd",
- "rusqlite",
- "serde",
- "serde_derive",
- "serde_json",
- "serde_yaml",
- "sha1",
- "sha2",
- "sha3",
- "sitemap",
  "tempfile",
  "thiserror",
  "tokio",
@@ -1410,7 +1324,6 @@ dependencies = [
  "sha1",
  "sha2",
  "sha3",
- "sitemap",
  "tempfile",
  "thiserror",
  "tokio",
@@ -1450,7 +1363,6 @@ dependencies = [
  "ctr",
  "dirs",
  "env_logger",
- "enyo-cmd-fastcgi",
  "enyo-core",
  "futures",
  "futures-util",
@@ -1481,7 +1393,6 @@ dependencies = [
  "sha1",
  "sha2",
  "sha3",
- "sitemap",
  "tempfile",
  "thiserror",
  "tokio",
@@ -1551,7 +1462,6 @@ dependencies = [
  "sha1",
  "sha2",
  "sha3",
- "sitemap",
  "tempfile",
  "thiserror",
  "tokio",
@@ -1621,7 +1531,6 @@ dependencies = [
  "sha1",
  "sha2",
  "sha3",
- "sitemap",
  "tempfile",
  "thiserror",
  "tokio",
@@ -1691,7 +1600,6 @@ dependencies = [
  "sha1",
  "sha2",
  "sha3",
- "sitemap",
  "tempfile",
  "thiserror",
  "tokio",
@@ -1761,7 +1669,6 @@ dependencies = [
  "sha1",
  "sha2",
  "sha3",
- "sitemap",
  "tempfile",
  "thiserror",
  "tokio",
@@ -1831,7 +1738,6 @@ dependencies = [
  "sha1",
  "sha2",
  "sha3",
- "sitemap",
  "tempfile",
  "thiserror",
  "tokio",
@@ -1902,77 +1808,6 @@ dependencies = [
  "sha1",
  "sha2",
  "sha3",
- "sitemap",
- "tempfile",
- "thiserror",
- "tokio",
- "tokio-stream",
- "toml",
- "tower",
- "tracing",
- "tracing-appender",
- "tracing-subscriber",
- "url",
- "urlencoding",
- "uuid",
-]
-
-[[package]]
-name = "enyo-cmd-sitemap"
-version = "0.1.3"
-dependencies = [
- "aes",
- "anyhow",
- "async-stream",
- "axum",
- "base-x",
- "base32",
- "base62",
- "base64",
- "base91",
- "bcrypt",
- "bs58",
- "bytes",
- "cbc",
- "chrono",
- "clap",
- "colored_json",
- "comfy-table 7.2.2",
- "csv",
- "ctr",
- "dirs",
- "env_logger",
- "enyo-core",
- "futures",
- "futures-util",
- "hash",
- "hex",
- "hmac",
- "ico",
- "image",
- "indicatif",
- "kamadak-exif",
- "lazy_static",
- "libsqlite3-sys",
- "md-5",
- "md4",
- "num-bigint",
- "pbkdf2",
- "qrcode",
- "rand 0.10.1",
- "rayon",
- "regex",
- "reqwest",
- "ripemd",
- "rusqlite",
- "serde",
- "serde_derive",
- "serde_json",
- "serde_yaml",
- "sha1",
- "sha2",
- "sha3",
- "sitemap",
  "tempfile",
  "thiserror",
  "tokio",
@@ -2042,7 +1877,6 @@ dependencies = [
  "sha1",
  "sha2",
  "sha3",
- "sitemap",
  "tempfile",
  "thiserror",
  "tokio",
@@ -2112,7 +1946,6 @@ dependencies = [
  "sha1",
  "sha2",
  "sha3",
- "sitemap",
  "tempfile",
  "thiserror",
  "tokio",
@@ -2182,7 +2015,6 @@ dependencies = [
  "sha1",
  "sha2",
  "sha3",
- "sitemap",
  "tempfile",
  "thiserror",
  "tokio",
@@ -2210,76 +2042,6 @@ dependencies = [
  "plist",
  "tempfile",
  "url",
- "uuid",
-]
-
-[[package]]
-name = "enyo-cmd-wechat"
-version = "0.1.3"
-dependencies = [
- "aes",
- "anyhow",
- "async-stream",
- "axum",
- "base-x",
- "base32",
- "base62",
- "base64",
- "base91",
- "bcrypt",
- "bs58",
- "bytes",
- "cbc",
- "chrono",
- "clap",
- "colored_json",
- "comfy-table 7.2.2",
- "csv",
- "ctr",
- "dirs",
- "env_logger",
- "enyo-core",
- "futures",
- "futures-util",
- "hash",
- "hex",
- "hmac",
- "ico",
- "image",
- "indicatif",
- "kamadak-exif",
- "lazy_static",
- "libsqlite3-sys",
- "md-5",
- "md4",
- "num-bigint",
- "pbkdf2",
- "qrcode",
- "rand 0.10.1",
- "rayon",
- "regex",
- "reqwest",
- "ripemd",
- "rusqlite",
- "serde",
- "serde_derive",
- "serde_json",
- "serde_yaml",
- "sha1",
- "sha2",
- "sha3",
- "sitemap",
- "tempfile",
- "thiserror",
- "tokio",
- "tokio-stream",
- "toml",
- "tower",
- "tracing",
- "tracing-appender",
- "tracing-subscriber",
- "url",
- "urlencoding",
  "uuid",
 ]
 
@@ -4495,18 +4257,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e3a9fe34e3e7a50316060351f37187a3f546bce95496156754b601a5fa71b76e"
 
 [[package]]
-name = "sitemap"
-version = "0.4.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7c697e1d88854f66d7d805e8b532e341661a4b8f49fab419be8e82b0cafdeb4d"
-dependencies = [
- "chrono",
- "chrono_utils",
- "url",
- "xml-rs",
-]
-
-[[package]]
 name = "slab"
 version = "0.4.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5627,21 +5377,6 @@ name = "writeable"
 version = "0.6.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1ffae5123b2d3fc086436f8834ae3ab053a283cfac8fe0a0b8eaae044768a4c4"
-
-[[package]]
-name = "xml"
-version = "1.3.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "636f85e5ca6488e96401b61eb7de54f4e44755c988af0f52cf90230c312a1a89"
-
-[[package]]
-name = "xml-rs"
-version = "1.0.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c3a56132a0d6ecbe77352edc10232f788fc4ceefefff4cab784a98e0e16b6b51"
-dependencies = [
- "xml",
-]
 
 [[package]]
 name = "y4m"

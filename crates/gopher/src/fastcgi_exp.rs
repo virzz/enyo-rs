@@ -3,8 +3,8 @@
 use anyhow::Result;
 use base64::{engine::general_purpose::STANDARD, Engine};
 
+use super::fastcgi_record::FastCGIRecord;
 use super::utils::replace_fastcgi_payload;
-use enyo_cmd_fastcgi::FastCGIRecord;
 
 /// Generate Gopher FastCGI exploit payload
 pub fn gopher_fastcgi_exp(addr: &str, cmd: &str, filename: &str) -> Result<String> {

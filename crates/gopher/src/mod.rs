@@ -7,6 +7,7 @@ use clap::{Parser, Subcommand};
 use enyo_core::Action;
 
 mod fastcgi_exp;
+mod fastcgi_record;
 mod http_exp;
 mod redis_exp;
 mod utils;

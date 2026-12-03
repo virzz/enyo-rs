@@ -37,7 +37,6 @@ enyo-cmd-agentx = { path = "crates/agentx" }
 enyo-cmd-basex = { path = "crates/basex" }
 enyo-cmd-basic = { path = "crates/basic" }
 enyo-cmd-encrypt = { path = "crates/encrypt" }
-enyo-cmd-fastcgi = { path = "crates/fastcgi" }
 enyo-cmd-githack = { path = "crates/githack" }
 enyo-cmd-gopher = { path = "crates/gopher" }
 enyo-cmd-hash = { path = "crates/hash" }
@@ -46,12 +45,10 @@ enyo-cmd-image = { path = "crates/image" }
 enyo-cmd-jwttool = { path = "crates/jwttool" }
 enyo-cmd-parser = { path = "crates/parser" }
 enyo-cmd-qrcode = { path = "crates/qrcode" }
-enyo-cmd-sitemap = { path = "crates/sitemap" }
 enyo-cmd-terminal = { path = "crates/terminal" }
 enyo-cmd-timestamp = { path = "crates/timestamp" }
 enyo-cmd-transform = { path = "crates/transform" }
 enyo-cmd-wallpaper = { path = "crates/wallpaper" }
-enyo-cmd-wechat = { path = "crates/wechat" }
 enyo-cmd-xapple = { path = "crates/xapple" }
 
 llmapi = { git = "https://github.com/virzz/llmapi-rs", tag = "v0.1.0" }
@@ -108,7 +105,6 @@ rusqlite = { version = "0.39.0", features = ["bundled-sqlcipher-vendored-openssl
 sha1 = "0.10.6"
 sha2 = "0.10.8"
 sha3 = "0.10"
-sitemap = "0.4.1"
 url = "2.5.2"
 urlencoding = "2.1"
 rmcp = { version = "1.2.0", features = ["server", "macros", "auth"] }
@@ -137,7 +133,6 @@ enyo-cmd-agentx.workspace = true
 enyo-cmd-basex.workspace = true
 enyo-cmd-basic.workspace = true
 enyo-cmd-encrypt.workspace = true
-enyo-cmd-fastcgi.workspace = true
 enyo-cmd-githack.workspace = true
 enyo-cmd-gopher.workspace = true
 enyo-cmd-hash.workspace = true
@@ -147,12 +142,10 @@ enyo-cmd-jwttool.workspace = true
 llmapi.workspace = true
 enyo-cmd-parser.workspace = true
 enyo-cmd-qrcode.workspace = true
-enyo-cmd-sitemap.workspace = true
 enyo-cmd-terminal.workspace = true
 enyo-cmd-timestamp.workspace = true
 enyo-cmd-transform.workspace = true
 enyo-cmd-wallpaper.workspace = true
-enyo-cmd-wechat.workspace = true
 enyo-cmd-xapple.workspace = true
 
 anyhow.workspace = true

@@ -9,7 +9,6 @@ use enyo_cmd_agentx as agentx;
 use enyo_cmd_basex as basex;
 use enyo_cmd_basic as basic;
 use enyo_cmd_encrypt as encrypt;
-use enyo_cmd_fastcgi as fastcgi;
 use enyo_cmd_githack as githack;
 use enyo_cmd_gopher as gopher;
 use enyo_cmd_hash as hash;
@@ -18,12 +17,10 @@ use enyo_cmd_image as image;
 use enyo_cmd_jwttool as jwttool;
 use enyo_cmd_parser as parser;
 use enyo_cmd_qrcode as qrcode;
-use enyo_cmd_sitemap as sitemap;
 use enyo_cmd_terminal as terminal;
 use enyo_cmd_timestamp as timestamp;
 use enyo_cmd_transform as transform;
 use enyo_cmd_wallpaper as wallpaper;
-use enyo_cmd_wechat as wechat;
 use enyo_cmd_xapple as xapple;
 
 use enyo_core::{core::external, Action};
@@ -55,10 +52,6 @@ pub enum Command {
     /// File encryption with AES-CTR
     #[clap(alias = "enc")]
     Encrypt(encrypt::Cmd),
-
-    /// FastCGI protocol record generator
-    #[clap(alias = "fcgi")]
-    Fastcgi(fastcgi::Cmd),
 
     /// A .git folder disclosure exploit tool
     #[clap(alias = "gh")]
@@ -93,10 +86,6 @@ pub enum Command {
     #[clap(alias = "qr")]
     Qrcode(qrcode::Cmd),
 
-    /// Generate sitemap.xml with given URLs
-    #[clap(alias = "sm")]
-    Sitemap(sitemap::Cmd),
-
     /// Terminal environment helpers
     #[clap(alias = "term")]
     Terminal(terminal::Cmd),
@@ -113,10 +102,6 @@ pub enum Command {
     #[clap(alias = "wp", alias = "wallpaper-folder")]
     Wallpaper(wallpaper::Cmd),
 
-    /// Decrypt Wechat DB files
-    #[clap(alias = "vx")]
-    Wechat(wechat::Cmd),
-
     /// Export files from iOS backups using crabapple
     Xapple(xapple::Cmd),
 }
@@ -129,7 +114,6 @@ impl Command {
             Command::Basex(c) => c.execute().await,
             Command::Basic(c) => c.execute().await,
             Command::Encrypt(c) => c.execute().await,
-            Command::Fastcgi(c) => c.execute().await,
             Command::Githack(c) => c.execute().await,
             Command::Gopher(c) => c.execute().await,
             Command::Hash(c) => c.execute().await,
@@ -139,12 +123,10 @@ impl Command {
             Command::Llmapi(c) => c.execute().await,
             Command::Parser(c) => c.execute().await,
             Command::Qrcode(c) => c.execute().await,
-            Command::Sitemap(c) => c.execute().await,
             Command::Terminal(c) => c.execute().await,
             Command::Timestamp(c) => c.execute().await,
             Command::Transform(c) => c.execute().await,
             Command::Wallpaper(c) => c.execute().await,
-            Command::Wechat(c) => c.execute().await,
             Command::Xapple(c) => c.execute().await,
             _ => Err(anyhow::anyhow!("Unknown command")),
         }

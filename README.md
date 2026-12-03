@@ -37,12 +37,10 @@
 | `jwttool` | `jwt` | JWT Print/Crack/Modify/Create |
 
 ### 🌐 Network & Security
-| Command   | Alias  | Description                                        |
-| --------- | ------ | -------------------------------------------------- |
-| `gopher`  | `gop`  | Generate Gopher SSRF payloads (FastCGI/HTTP/Redis) |
-| `fastcgi` | `fcgi` | FastCGI protocol record generator                  |
-| `githack` | `gh`   | Git folder disclosure exploit tool                 |
-| `sitemap` | `sm`   | Generate sitemap.xml from URLs                     |
+| Command    | Alias | Description                                        |
+| ---------- | ----- | -------------------------------------------------- |
+| `gopher`   | `gop` | Generate Gopher SSRF payloads (FastCGI/HTTP/Redis) |
+| `githack`  | `gh`  | Git folder disclosure exploit tool                 |
 
 ### 🛠️ Utilities
 | Command      | Alias  | Description                       |
@@ -50,7 +48,6 @@
 | `timestamp`  | `ts`   | Parse and convert timestamps      |
 | `qrcode`     | `qr`   | QR code generate and parse        |
 | `parser`     | -      | Parse DS_Store, /proc/net files   |
-| `wechat`     | `vx`   | Decrypt WeChat database files     |
 | `xapple`     | -      | Export files from iOS backups     |
 | `completion` | `comp` | Generate shell completion scripts |
 
