@@ -52,7 +52,7 @@ enyo-cmd-uuid = { path = "crates/uuid" }
 enyo-cmd-wallpaper = { path = "crates/wallpaper" }
 enyo-cmd-xapple = { path = "crates/xapple" }
 
-llmapi = { git = "https://github.com/virzz/llmapi-rs", tag = "v0.1.0" }
+llmapi = { git = "https://github.com/virzz/llmapi-rs", tag = "v0.1.11" }
 
 futures = "0.3.32"
 clap = { version = "4.6.0", features = ["env", "string", "unicode", "derive", "cargo"] }
