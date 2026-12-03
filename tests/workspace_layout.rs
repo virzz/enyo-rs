@@ -31,7 +31,7 @@ fn each_command_directory_has_a_workspace_manifest() {
     let entries = fs::read_dir(workspace_root.join("crates")).expect("read crates");
     for entry in entries.flatten() {
         let path = entry.path();
-        if !path.is_dir() || !path.join("src/mod.rs").exists() {
+        if !path.is_dir() || !path.join("src/lib.rs").exists() {
             continue;
         }
 

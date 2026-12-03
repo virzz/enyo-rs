@@ -34,20 +34,20 @@ fn command_type_name(name: &str) -> String {
         .collect()
 }
 
-fn has_cmd_struct(mod_rs_path: &Path) -> bool {
-    let content = fs::read_to_string(mod_rs_path).unwrap_or_default();
+fn has_cmd_struct(lib_rs_path: &Path) -> bool {
+    let content = fs::read_to_string(lib_rs_path).unwrap_or_default();
     content.contains("pub struct Cmd")
 }
 
-fn parse_cmd_config(dir_name: &str, mod_rs_path: &Path) -> Option<CmdConfig> {
-    if !has_cmd_struct(mod_rs_path) {
+fn parse_cmd_config(dir_name: &str, lib_rs_path: &Path) -> Option<CmdConfig> {
+    if !has_cmd_struct(lib_rs_path) {
         return None;
     }
     if !is_rust_identifier(dir_name) {
         return None;
     }
 
-    let file = File::open(mod_rs_path).ok()?;
+    let file = File::open(lib_rs_path).ok()?;
     let reader = BufReader::new(file);
 
     let mut aliases = Vec::new();
@@ -192,9 +192,9 @@ fn scan_cmds_dir(modules_dir: &Path) -> Vec<CmdConfig> {
             }
 
             let dir_name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
-            let mod_rs = path.join("src/mod.rs");
-            if mod_rs.exists() {
-                if let Some(config) = parse_cmd_config(dir_name, &mod_rs) {
+            let lib_rs = path.join("src/lib.rs");
+            if lib_rs.exists() {
+                if let Some(config) = parse_cmd_config(dir_name, &lib_rs) {
                     configs.push(config);
                 }
             }
@@ -262,7 +262,7 @@ fn main() {
     let workspace_dir = Path::new(&manifest_dir);
     let manifest_path = workspace_dir.join("Cargo.toml");
     let cmds_dir = workspace_dir.join("crates");
-    let mod_rs_path = workspace_dir.join("src/cmds.rs");
+    let cmds_path = workspace_dir.join("src/cmds.rs");
 
     println!("cargo:rerun-if-changed={}", cmds_dir.to_string_lossy());
     println!("cargo:rerun-if-changed={}", manifest_path.to_string_lossy());
@@ -270,7 +270,7 @@ fn main() {
     let mut cmds = scan_cmds_dir(&cmds_dir);
     for cmd in &cmds {
         println!(
-            "cargo:rerun-if-changed={}/src/mod.rs",
+            "cargo:rerun-if-changed={}/src/lib.rs",
             cmds_dir.join(&cmd.mod_name).to_string_lossy()
         );
     }
@@ -326,9 +326,9 @@ impl Command {{
 "#
     );
 
-    let existing_content = fs::read_to_string(&mod_rs_path).unwrap_or_default();
+    let existing_content = fs::read_to_string(&cmds_path).unwrap_or_default();
     if existing_content != generated_code {
-        let mut f = File::create(&mod_rs_path).unwrap();
+        let mut f = File::create(&cmds_path).unwrap();
         f.write_all(generated_code.as_bytes()).unwrap();
         println!("cargo:warning=Generated src/cmds.rs");
     }

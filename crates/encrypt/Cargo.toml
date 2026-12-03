@@ -5,7 +5,7 @@ edition.workspace = true
 publish = false
 
 [lib]
-path = "src/mod.rs"
+path = "src/lib.rs"
 
 [dependencies]
 enyo-core.workspace = true
