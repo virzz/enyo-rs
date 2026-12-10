@@ -52,3 +52,14 @@ fn hex2bin_writes_exact_bytes_without_a_newline() {
     assert!(output.status.success(), "{:?}", output.stderr);
     assert_eq!(output.stdout, [0, 255, b'A', b'\\']);
 }
+
+#[test]
+fn help_does_not_list_llmapi_as_a_builtin_command() {
+    let output = enyo().arg("--help").output().expect("run enyo --help");
+
+    assert!(output.status.success());
+    let stdout = String::from_utf8(output.stdout).expect("UTF-8 help");
+    assert!(!stdout
+        .lines()
+        .any(|line| { line.split_whitespace().next() == Some("llmapi") }));
+}

@@ -8,12 +8,6 @@ version.workspace = true
 edition.workspace = true
 authors.workspace = true
 
-[package.metadata.enyo.external-commands.llmapi]
-crate = "llmapi"
-type = "Cmd"
-execute = "execute"
-about = "LLM API protocol conversion proxy"
-
 [lib]
 path = "src/lib.rs"
 
@@ -51,8 +45,6 @@ enyo-cmd-transform = { path = "crates/transform" }
 enyo-cmd-uuid = { path = "crates/uuid" }
 enyo-cmd-wallpaper = { path = "crates/wallpaper" }
 enyo-cmd-xapple = { path = "crates/xapple" }
-
-llmapi = { git = "https://github.com/virzz/llmapi-rs", tag = "v0.1.0" }
 
 futures = "0.3.32"
 clap = { version = "4.6.0", features = ["env", "string", "unicode", "derive", "cargo"] }
@@ -140,7 +132,6 @@ enyo-cmd-hash.workspace = true
 enyo-cmd-hashpow.workspace = true
 enyo-cmd-image.workspace = true
 enyo-cmd-jwttool.workspace = true
-llmapi.workspace = true
 enyo-cmd-parser.workspace = true
 enyo-cmd-qrcode.workspace = true
 enyo-cmd-terminal.workspace = true

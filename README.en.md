@@ -81,6 +81,8 @@ brew tap virzz/enyo
 brew install enyo
 ```
 
+Enyo no longer bundles `llmapi`. If you need the proxy, install [llmapi-rs](https://github.com/virzz/llmapi-rs) separately and invoke `llmapi` directly.
+
 ---
 
 ## 🚀 Quick Start
