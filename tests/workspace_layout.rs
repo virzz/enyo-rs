@@ -53,20 +53,13 @@ fn each_command_directory_has_a_workspace_manifest() {
 }
 
 #[test]
-fn external_commands_are_metadata_driven() {
+fn llmapi_is_not_bundled() {
     let workspace_root = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let manifest =
-        fs::read_to_string(workspace_root.join("Cargo.toml")).expect("read root Cargo.toml");
-    let build_script = fs::read_to_string(workspace_root.join("build.rs"))
-        .expect("read command registry generator");
-    let command_registry = fs::read_to_string(workspace_root.join("src/cmds.rs"))
-        .expect("read generated command registry");
+    let lockfile =
+        fs::read_to_string(workspace_root.join("Cargo.lock")).expect("read root Cargo.lock");
 
-    assert!(manifest.contains("[package.metadata.enyo.external-commands.llmapi]"));
-    assert!(manifest.contains("llmapi = {"));
-    assert!(manifest.contains("llmapi.workspace = true"));
-    assert!(!workspace_root.join("crates/llmapi").exists());
-    assert!(build_script.contains("external-commands"));
-    assert!(!build_script.contains("llmapi"));
-    assert!(command_registry.contains("Llmapi(llmapi::Cmd)"));
+    assert!(
+        !lockfile.lines().any(|line| line == r#"name = "llmapi""#),
+        "the standalone llmapi package must not be in Enyo's dependency graph"
+    );
 }

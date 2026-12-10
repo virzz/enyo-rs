@@ -82,6 +82,8 @@ brew tap virzz/enyo
 brew install enyo
 ```
 
+Enyo 不再内置 `llmapi`。需要代理时，请单独安装 [llmapi-rs](https://github.com/virzz/llmapi-rs)，直接运行 `llmapi`。
+
 ---
 
 ## 🚀 快速开始
