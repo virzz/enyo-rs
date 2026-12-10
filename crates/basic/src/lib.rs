@@ -10,7 +10,7 @@ mod url;
 mod xor;
 
 use enyo_core::{
-    core::{input, inputs, Input, InputSource},
+    core::{input, inputs, print, Input, InputSource},
     Action,
 };
 
@@ -43,7 +43,7 @@ pub enum SubCmd {
     #[clap(alias = "b2h")]
     Bin2hex,
 
-    /// Hex -> Bin (将十六进制转为二进制数据)
+    /// Hex -> Bin (write raw bytes to stdout without a trailing newline)
     #[clap(alias = "h2b")]
     Hex2bin,
 
@@ -224,7 +224,7 @@ impl Cmd {
                     println!("{}", bin::bin_to_hex(&data)?);
                 }
                 SubCmd::Hex2bin => {
-                    println!("{}", String::from_utf8_lossy(&bin::hex_to_bin(&data_str)?));
+                    print(&bin::hex_to_bin(&data_str)?, true)?;
                 }
 
                 // String

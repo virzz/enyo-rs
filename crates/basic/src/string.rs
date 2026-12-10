@@ -1,6 +1,5 @@
 use anyhow::{anyhow, Result};
 use rand::RngExt;
-use regex::Regex;
 
 use super::bin::{bin_to_hex, hex_to_bin};
 
@@ -71,45 +70,57 @@ pub fn hex_to_dec(s: &str) -> Result<String> {
     Ok(n.to_string())
 }
 
-/// Hex -> Bytes String (十六进制转字节字符串 b'...')
-/// 可见字符直接显示，不可见字符用 \xXX 表示
+/// Hex -> Bytes String: use printable ASCII and escape quotes, backslashes and other bytes.
 pub fn hex_to_byte_string(s: &str) -> Result<String> {
     let bytes = hex_to_bin(s)?;
-    let mut result = String::new();
+    let mut result = String::from("b'");
     for b in bytes {
-        if (0x20..=0x7E).contains(&b) {
-            result.push(b as char);
-        } else {
-            result.push_str(&format!("\\x{b:02x}"));
+        match b {
+            b'\'' => result.push_str(r"\'"),
+            b'\\' => result.push_str(r"\\"),
+            0x20..=0x7e => result.push(char::from(b)),
+            _ => result.push_str(&format!("\\x{b:02x}")),
         }
     }
-    Ok(format!("b'{result}'"))
+    result.push('\'');
+    Ok(result)
 }
 
-/// Bytes String -> Hex (字节字符串转十六进制)
-/// 解析 b'...' 或 b"..." 格式
+/// Decode a single- or double-quoted bytes literal with ASCII or escaped bytes.
 pub fn byte_string_to_hex(s: &str) -> Result<String> {
-    let re = Regex::new(r#"^b["']([\S\s]*?)['"]$"#)?;
-    let captures = re
-        .captures(s)
-        .ok_or_else(|| anyhow!("Invalid byte string format"))?;
-    let content = captures.get(1).map_or("", |m| m.as_str());
-
-    let mut result = Vec::new();
-    let chars: Vec<char> = content.chars().collect();
-    let mut i = 0;
-    while i < chars.len() {
-        if chars[i] == '\\' && i + 3 < chars.len() && chars[i + 1] == 'x' {
-            // \xXX 格式
-            let hex_str: String = chars[i + 2..i + 4].iter().collect();
-            if let Ok(b) = u8::from_str_radix(&hex_str, 16) {
-                result.push(b);
-            }
-            i += 4;
-        } else {
-            result.push(chars[i] as u8);
-            i += 1;
-        }
+    let (quote, content) = match s.as_bytes() {
+        [b'b', quote @ (b'\'' | b'"'), content @ .., end] if quote == end => (*quote, content),
+        _ => return Err(anyhow!("Invalid byte string format")),
+    };
+    let mut result = Vec::with_capacity(content.len());
+    let mut bytes = content.iter().copied();
+    while let Some(byte) = bytes.next() {
+        let decoded = match byte {
+            b'\\' => match bytes.next() {
+                Some(b'x') => {
+                    let digits = [
+                        bytes
+                            .next()
+                            .ok_or_else(|| anyhow!("Incomplete \\xNN escape"))?,
+                        bytes
+                            .next()
+                            .ok_or_else(|| anyhow!("Incomplete \\xNN escape"))?,
+                    ];
+                    let mut decoded = [0];
+                    hex::decode_to_slice(digits, &mut decoded)
+                        .map_err(|_| anyhow!("Invalid \\xNN escape"))?;
+                    decoded[0]
+                }
+                Some(b @ (b'\\' | b'\'' | b'"')) => b,
+                Some(b'n') => b'\n',
+                Some(b'r') => b'\r',
+                Some(b't') => b'\t',
+                _ => return Err(anyhow!("Invalid byte string escape")),
+            },
+            b if (0x20..=0x7e).contains(&b) && b != quote => b,
+            _ => return Err(anyhow!("Invalid literal byte; use \\xNN to represent it")),
+        };
+        result.push(decoded);
     }
     bin_to_hex(&result)
 }
@@ -230,6 +241,26 @@ mod tests {
             "0x746573745f11aa22bb33cc44dd55ee66ff7788995f737472696e67"
         );
         println!("Byte String to Hex: {result}");
+    }
+
+    #[test]
+    fn byte_string_round_trips_every_byte_and_literal_escape_text() {
+        let mut input: Vec<u8> = (0..=255).collect();
+        input.extend_from_slice(br"\x41");
+        let hex = bin_to_hex(&input).unwrap();
+        let literal = hex_to_byte_string(&hex).unwrap();
+        assert_eq!(byte_string_to_hex(&literal).unwrap(), hex);
+    }
+
+    #[test]
+    fn byte_string_requires_valid_delimiters_and_escapes() {
+        for bad in [r#"b'a""#, r"b'\xGG'", r"b'\xA'", r"b'\q'", "b'é'"] {
+            assert!(byte_string_to_hex(bad).is_err(), "accepted {bad:?}");
+        }
+        assert_eq!(
+            byte_string_to_hex(r#"b"\"\\\n\t\r""#).unwrap(),
+            "0x225c0a090d"
+        );
     }
 
     #[test]
