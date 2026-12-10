@@ -41,3 +41,14 @@ fn subcommand_runs_on_stdout() {
     assert_eq!(stdout.trim().len(), 36, "应输出 36 字符的 UUID: {stdout:?}");
     assert!(output.stderr.is_empty());
 }
+
+#[test]
+fn hex2bin_writes_exact_bytes_without_a_newline() {
+    let output = enyo()
+        .args(["basic", "hex2bin", "00ff415c"])
+        .output()
+        .expect("run enyo basic hex2bin");
+
+    assert!(output.status.success(), "{:?}", output.stderr);
+    assert_eq!(output.stdout, [0, 255, b'A', b'\\']);
+}

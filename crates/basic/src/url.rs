@@ -12,23 +12,9 @@ pub fn url_encode(s: &str, raw: bool) -> Result<String> {
 
 /// URL Decode
 pub fn url_decode(s: &str) -> Result<String> {
-    let decoded = url::form_urlencoded::parse(s.as_bytes())
-        .map(|(k, v)| {
-            if v.is_empty() {
-                k.to_string()
-            } else {
-                format!("{k}={v}")
-            }
-        })
-        .collect::<Vec<_>>()
-        .join("&");
-
-    // 如果输入不包含 = 号，直接解码
-    if !s.contains('=') {
-        Ok(urlencoding::decode(s)?.into_owned())
-    } else {
-        Ok(decoded)
-    }
+    // Decode the original text, not parsed form fields: separators and empty fields are data.
+    let input = s.replace('+', " ");
+    Ok(urlencoding::decode(&input)?.into_owned())
 }
 
 #[cfg(test)]
@@ -63,5 +49,18 @@ mod tests {
         let input = "hello%20world";
         let result = url_decode(input).unwrap();
         assert_eq!(result, "hello world");
+    }
+
+    #[test]
+    fn decoding_is_the_inverse_of_both_encoding_modes() {
+        for raw in [false, true] {
+            let input = "a+b = & 中文";
+            assert_eq!(url_decode(&url_encode(input, raw).unwrap()).unwrap(), input);
+        }
+    }
+
+    #[test]
+    fn decoding_preserves_delimiters_and_empty_fields() {
+        assert_eq!(url_decode("a=&&b=%2B&=x%3Dy").unwrap(), "a=&&b=+&=x=y");
     }
 }

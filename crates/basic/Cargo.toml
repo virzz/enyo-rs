@@ -47,7 +47,6 @@ pbkdf2.workspace = true
 qrcode.workspace = true
 rand.workspace = true
 rayon.workspace = true
-regex.workspace = true
 reqwest.workspace = true
 ripemd.workspace = true
 rusqlite.workspace = true

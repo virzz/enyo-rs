@@ -1176,7 +1176,6 @@ dependencies = [
  "qrcode",
  "rand 0.10.1",
  "rayon",
- "regex",
  "reqwest",
  "ripemd",
  "rusqlite",
